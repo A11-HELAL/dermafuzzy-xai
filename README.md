@@ -1,12 +1,12 @@
 # DermaFuzzy-XAI
 
-[![CI](https://github.com/A11-HELAL/dermafuzzy-xai/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml)
+[![CI](https://img.shields.io/badge/CI-GitHub%20Actions-blue.svg)](.github/workflows/ci.yml)
 [![Python 3.12 | 3.14](https://img.shields.io/badge/Python-3.12%20%7C%203.14-blue.svg)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Constitution Principle I](https://img.shields.io/badge/Pure%20Core-Zero%20ML%20Skew-brightgreen.svg)](#engineering-constitution--guarantees)
 [![Tests Passing](https://img.shields.io/badge/Tests-290%20Passing-success.svg)](tests/)
 
-**Explainable Melanoma Diagnosis via Fuzzy Border Uncertainty and Attention-Verified Deep Biomarkers.**
+> **DermaFuzzy-XAI: Explainable Melanoma Diagnosis via Perilesional Fuzzy Border Uncertainty and Mask-Constrained Deep Features**
 
 ---
 
@@ -15,6 +15,8 @@
 Deep convolutional neural networks (such as MobileNetV2) achieve high sensitivity for melanoma detection on curated dermatoscopic benchmarks. However, in real-world clinical practice, black-box CNNs are notoriously susceptible to **spurious peripheral artifacts**—such as dermoscopic ruler markings, gel air bubbles, surgical ink, and skin folds. When a deep model attends to off-lesion artifacts rather than melanocytic atypia, it yields catastrophic false positives, driving unnecessary invasive biopsies and undermining clinician trust.
 
 **DermaFuzzy-XAI** resolves this critical safety barrier by coupling classical dermatological **ABCD criteria** (Asymmetry, Border irregularity, Color variegation, and Deep verified confidence) with a **Concave Square-Root Saliency Trust Gate** ($g(\alpha) = \min(1.0, \sqrt{\alpha / 0.25})$, $D_{verified} = \text{clip}(p_{cnn} \cdot g(\alpha), 0, 1)$) inside an auditable, data-calibrated **Mamdani Fuzzy Inference System (FIS)**. If a deep network's high confidence is driven by a peripheral ruler marking, the spatial overlap $\alpha$ approaches zero, suppressing $D_{verified}$ and activating the clinical **Saliency Veto Rule ($R_5$)**, safely classifying the lesion as benign.
+
+**Scientific Framing:** DermaFuzzy-XAI explicitly quantifies both what an interpretability layer **costs** a dermoscopic classifier (`-0.0187` ROC-AUC on 5-fold cross-validation; `0.8908` $\rightarrow$ `0.8617` on the `N = 446` clean split) and what it **buys** (5 composite clinical IF-THEN rules $R_1$–$R_5$, selectable high-sensitivity clinical triage at `R >= 35%`, and `0.0%` benign specificity drop under synthetic peripheral ruler and surgical-ink perturbations).
 
 ---
 
@@ -90,13 +92,13 @@ flowchart TD
    - **Saliency Gating ($D_{verified}$)**: Concave Square-Root Saliency Trust Gate $g(\alpha) = \min(1.0, \sqrt{\alpha / 0.25})$ and $D_{verified} = \text{clip}(p_{cnn} \cdot g(\alpha), 0, 1)$ using normalized spatial overlap $\alpha = \frac{\sum_{i,j} H_{i,j} M_{i,j}}{\sum_{i,j} H_{i,j} + \epsilon}$ to suppress off-lesion artifacts.
 
 4. **Room 4: Data-Calibrated Mamdani FIS (`dermafuzzy_core.fis_engine`)**:
-   - Data-driven quartile calibration ($P_{25}, P_{50}, P_{75}$) on a 1:1 balanced train-only split ($N = 1,448$) persisted strictly via human-readable JSON (`artifacts/fis_calibration.json`) with degenerate separation guards ($\Delta \ge 1e-4$). Zero `pickle`.
-   - Partition-of-Unity membership functions ($\sum \mu_k(x) = 1.0$).
-   - 5 clinical Mamdani rules ($R_1$–$R_5$) with monotonic centroid blend $R = \text{clip}(0.22 \cdot C_{raw} + 0.78 \cdot S_{mapped}, 0, 100)$ using clinical evidence weights `{A: 0.12, B_fuzzy: 0.12, C: 0.12, D_verified: 0.64}`.
+   - Data-driven quartile calibration ($P_{25}, P_{50}, P_{75}$) strictly on 1:1 balanced training folds ($N = 1,448$ in `artifacts/fis_calibration.json`), persisted strictly via human-readable JSON with degenerate separation guards ($\Delta \ge 1e-4$). Zero `pickle`.
+   - Partition-of-unity input membership functions ($\sum \mu_k(x) = 1.0$): `Low [0, 0, P25, P50]`, `Med [P25, P50, P75]`, and `High [P50, P75, 1, 1]`.
+   - **5 composite clinical IF-THEN rules (`R1–R5`)** with monotonic centroid blend $R = \text{clip}(0.22 \cdot C_{raw} + 0.78 \cdot S_{mapped}, 0, 100)$ using clinical evidence weights `{A: 0.12, B_fuzzy: 0.12, C: 0.12, D_verified: 0.64}`.
 
 5. **Room 5: Clinical Evaluation & 4-Panel XAI Visualizer (`dermafuzzy_core.evaluation`, `dermafuzzy_core.visualizer`)**:
    - Pure NumPy clinical metrics ($TP, TN, FP, FN$, Sensitivity, Specificity, Precision, Accuracy, F1-Score) and exact tied-score trapezoidal AUC-ROC matching Mann-Whitney U fractional ranks within $1e-6$.
-   - 3-tier comparative ablation engine (`Pure CNN Black-Box` vs. `Crisp ABCD Fixed Thresholds` vs. `Proposed DermaFuzzy-XAI`).
+   - Comparative ablation engine implementing the exact **Crisp ABCD Baseline** $p_{\text{crisp}} = 0.25 \cdot \sum I(f \ge P_{50,\text{train}}(f))$ over `{A, B_fuzzy, C, D_verified}` (`evaluate_crisp_abcd_baseline`) alongside `Pure CNN Black-Box` and `Proposed DermaFuzzy-XAI`.
    - Publication-grade (300 DPI) 4-panel visual audit figures rendered via headless Matplotlib (`Figure` + `FigureCanvasAgg`) with lazy loading (< 50ms package import, zero GUI event-loop leaks).
 
 6. **Room 6: Metamorphic QA Gate (`tests/metamorphic/test_metamorphic.py`)**:
@@ -109,29 +111,39 @@ flowchart TD
 
 ---
 
-## 5-Fold Lesion-Grouped Cross-Validation ($N = 3,339$: 1,113 mel / 2,226 nv)
+## 5-Fold Lesion-Grouped Cross-Validation ($N = 3,339$: 1,113 mel / 2,226 nv; `2,679` Unique Lesions)
 
-Evaluated across all 5 outer splits of `StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=42)` grouped strictly by `lesion_id` with zero lesion leakage and train-only 1:1 balanced FIS calibration (`artifacts/cv_5fold/cv_report.md`):
+Evaluated across all 5 outer splits of `StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=42)` using **strict lesion-level grouping (zero `lesion_id` overlap)** across `2,679` unique `lesion_id`s and train-only 1:1 balanced FIS calibration ([cv_report.md](artifacts/cv_5fold/cv_report.md)). *(Note: HAM10000 does not provide `patient_id` metadata, so grouping is enforced strictly by `lesion_id`; the `Balanced 1:1 (N = 2,226)` view in `cv_report.md` is a class-balanced subsampling of the same held-out cohort, not an external dataset.)*
 
 ### Full Unseen Cohort (`N = 3,339`: 1,113 mel, 2,226 nv) — Mean ± SD Across 5 Folds
 
-| Architecture Tier | Accuracy | Sensitivity | Specificity | Precision | F1-Score | ROC-AUC | PR-AUC |
+| Architecture Tier / Ablation | Accuracy | Sensitivity | Specificity | Precision | F1-Score | ROC-AUC | PR-AUC |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **Tier 1: MobileNetV2 (`p >= 0.50`)** | 82.2% ± 1.5% | 81.2% ± 7.5% | 82.5% ± 4.6% | 70.3% ± 3.1% | 75.1% ± 2.8% | 0.9125 ± 0.0078 | 0.8487 ± 0.0187 |
-| **Tier 2: Crisp ABCD (`p >= 0.50`)** | 69.1% ± 1.0% | 88.0% ± 4.0% | 59.7% ± 3.2% | 52.2% ± 1.9% | 65.5% ± 1.2% | 0.8100 ± 0.0163 | 0.6203 ± 0.0184 |
-| **Tier 3 Standard: DermaFuzzy-XAI (`R >= 50%`)** | **82.0% ± 1.6%** | **78.3% ± 4.6%** | **83.9% ± 3.2%** | **71.0% ± 2.8%** | **74.3% ± 1.8%** | **0.8937 ± 0.0123** | **0.8106 ± 0.0247** |
-| **Tier 3 Clinical Triage: DermaFuzzy-XAI (`R >= 35%`)** | **73.3% ± 2.4%** | **94.3% ± 3.0%** | **62.7% ± 5.1%** | **55.9% ± 2.6%** | **70.2% ± 2.0%** | **0.8937 ± 0.0123** | **0.8106 ± 0.0247** |
+| **Tier 1: MobileNetV2 CNN (`p >= 0.50`)** | 82.2 ± 1.5% | 81.2 ± 7.5% | 82.5 ± 4.6% | 70.3 ± 3.1% | 75.1 ± 2.8% | 0.9125 ± 0.0078 | 0.8487 ± 0.0187 |
+| **Tier 2: Crisp ABCD Baseline (`p >= 0.50`)** | 69.1 ± 1.0% | 88.0 ± 4.0% | 59.7 ± 3.2% | 52.2 ± 1.9% | 65.5 ± 1.2% | 0.8100 ± 0.0163 | 0.6203 ± 0.0184 |
+| **Ablation: Gate-Only (`D_verified >= 0.50`)** | 81.8 ± 2.2% | 73.1 ± 6.7% | 86.0 ± 4.0% | 72.6 ± 4.0% | 72.7 ± 3.8% | 0.8960 ± 0.0143 | 0.8287 ± 0.0269 |
+| **Ablation: Fuzzy-Only (5-rule FIS, no gate)** | 81.7 ± 1.8% | 79.8 ± 7.9% | 82.5 ± 5.5% | 70.0 ± 3.6% | 74.3 ± 2.3% | 0.8991 ± 0.0116 | 0.8158 ± 0.0233 |
+| **Tier 3: DermaFuzzy-XAI (`R >= 50%`)** | **82.0 ± 1.6%** | **78.3 ± 4.6%** | **83.9 ± 3.2%** | **71.0 ± 2.8%** | **74.3 ± 1.8%** | **0.8937 ± 0.0123** | **0.8106 ± 0.0247** |
+| **Tier 3: DermaFuzzy Triage (`R >= 35%`)** | **73.3 ± 2.4%** | **94.3 ± 3.0%** | **62.7 ± 5.1%** | **55.9 ± 2.6%** | **70.2 ± 2.0%** | **0.8937 ± 0.0123** | **0.8106 ± 0.0247** |
 
-### Cross-Validation Highlights
-- **97.9% Discriminative Retention with Explainability**: Tier 3 Standard retains **97.9%** of raw black-box MobileNetV2 ROC-AUC (`0.8937 ± 0.0123` vs `0.9125 ± 0.0078`) while delivering higher mean specificity (`83.9% ± 3.2%` vs `82.5% ± 4.6%`) and higher precision (`71.0% ± 2.8%` vs `70.3% ± 3.1%`).
-- **Statistical Equivalence at Operating Cutoff & Superiority over Crisp Rules**: On pooled OOF predictions (`N = 3,339`), Tier 3 Standard (`R >= 50%`) shows no statistically significant accuracy difference vs. MobileNetV2 (exact McNemar `p = 0.705`) while decisively outperforming Crisp ABCD (`ΔROC-AUC = +0.0842`, DeLong `z = 17.356`, `p = 1.78e-67`, McNemar `p = 2.24e-59`).
-- **Clinical Triage Operating Mode (`R >= 35%`)**: Lowering the triage cutoff achieves **94.3% ± 3.0%** melanoma sensitivity at **62.7% ± 5.1%** benign specificity (`78.3%` Acc / `94.3%` Sens / `62.3%` Spec on the `1:1` balanced cohort `N = 2,226`).
+### Cross-Validation Statistical Verification, Gate Activity & Clinical Utility (`N = 3,339`)
+- **Fold-Mean vs. Pooled OOF AUC Reconciliation**: `DermaFuzzy-XAI` achieves Fold-Mean ROC-AUC `0.8937 ± 0.0123` (`97.9%` of MobileNetV2's `0.9125 ± 0.0078`) vs. Pooled OOF ROC-AUC `0.8931` (MobileNetV2 Pooled OOF `0.9085`; Crisp ABCD Pooled OOF `0.8089`).
+- **Fold-Level Paired t-Tests (`df = 4`)**:
+  - `DermaFuzzy-XAI` vs. `Crisp ABCD Baseline` (ROC-AUC): $\Delta = +0.0838 \pm 0.0153$, $t(4) = +12.23$, **`p = 0.00026`**
+  - `DermaFuzzy-XAI` vs. `Crisp ABCD Baseline` (Specificity): $\Delta = +24.2\% \pm 1.6\%$, $t(4) = +32.88$, **`p = 0.00001`**
+  - `DermaFuzzy-XAI` vs. `Raw MobileNetV2 CNN` (ROC-AUC): $\Delta = -0.0187 \pm 0.0063$, $t(4) = -6.61$, **`p = 0.0027`**
+  - `DermaFuzzy-XAI` vs. `Gate-Only` (ROC-AUC): $\Delta = -0.0023 \pm 0.0058$, $t(4) = -0.88$, **`p = 0.43`** (n.s.)
+- **Gate Activity, Calibration & Decision Curve Net Benefit (DCA)**:
+  - **Saliency Gate $\alpha$ (`N = 3,339`)**: mean `0.341`, median `0.313`, IQR `[0.152, 0.512]`; **`40.0%` (`1,337/3,339`)** actively attenuated ($\alpha < 0.25$) and **`60.0%` (`2,002/3,339`)** unattenuated ($g = 1.0$).
+  - **Probability Calibration (`N = 3,339`)**: Raw CNN `ECE = 0.0619, Brier = 0.1212`; `DermaFuzzy-XAI` (`R / 100`, a non-probabilistic centroid score) `ECE = 0.1545, Brier = 0.1508`.
+  - **Decision Curve Net Benefit**: At threshold $p_t = 0.35$, `DermaFuzzy-XAI` achieves **`+0.1809`** vs. Treat-All `-0.0256` (Raw CNN `+0.2038`); at $p_t = 0.50$, `DermaFuzzy-XAI` achieves **`+0.1533`** vs. Treat-All `-0.3333` (Raw CNN `+0.1554`).
+- **Clinical Triage Operating Mode (`R >= 35%`)**: Lowering the triage cutoff achieves **94.3% ± 3.0%** melanoma sensitivity at **62.7% ± 5.1%** benign specificity on `full_unseen` (`78.3%` Acc / `94.3%` Sens / `62.3%` Spec on the balanced 1:1 subsampling `N = 2,226`).
 
 ---
 
-## 3-Tier Comparative Ablation Study (HAM10000 Held-Out Test Cohort, $N = 446$)
+## Single-Split Artifact & Ablation Benchmark (`N = 446 × 4 = 1,784` Inferences)
 
-Evaluated on the unseen, lesion-ID grouped balanced HAM10000 test cohort ($N = 446$, commit `e2ac0e9`, calibrated strictly on the 1:1 balanced train split $N = 1,448$):
+Dataset accounting for Fold 0: `2,147` train + `519` val + `673` raw test (`223` mel, `450` nv; `3,339` total), with the held-out test split 1:1 class-balanced to **`N = 446`** (`223` mel, `223` nv; `227` excess nevi excluded $\rightarrow$ `3,112` active images), calibrated strictly on the 1:1 balanced train split ($N = 1,448$):
 
 | Architecture Tier | Accuracy | Sensitivity | Specificity | Precision | F1-Score | AUC-ROC |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|
@@ -186,8 +198,8 @@ Every diagnostic inference generates an auditable, high-resolution (300 DPI) 4-p
 - Standard scientific stack: `numpy`, `opencv-python-headless`, `scipy`, `scikit-fuzzy`, `matplotlib`, `pyyaml`
 
 ```bash
-# Clone repository
-git clone https://github.com/A11-HELAL/dermafuzzy-xai.git
+# Clone anonymized peer-review repository
+git clone https://anonymous.4open.science/r/dermafuzzy-xai-BED7/ dermafuzzy-xai
 cd dermafuzzy-xai
 
 # Install package in editable mode with development tools
