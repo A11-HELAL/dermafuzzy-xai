@@ -8,13 +8,15 @@
 
 > **DermaFuzzy-XAI: Explainable Melanoma Diagnosis via Perilesional Fuzzy Border Uncertainty and Mask-Constrained Deep Features**
 
+> **Research Prototype Disclaimer:** DermaFuzzy-XAI is an academic research prototype evaluated retrospectively on the HAM10000 benchmark. It is not a certified medical device and is not intended for standalone clinical diagnosis or treatment decisions.
+
 ---
 
 ## Executive Summary & Clinical Motivation
 
 Deep convolutional neural networks (such as MobileNetV2) achieve high sensitivity for melanoma detection on curated dermatoscopic benchmarks. However, in real-world clinical practice, black-box CNNs are notoriously susceptible to **spurious peripheral artifacts**—such as dermoscopic ruler markings, gel air bubbles, surgical ink, and skin folds. When a deep model attends to off-lesion artifacts rather than melanocytic atypia, it yields catastrophic false positives, driving unnecessary invasive biopsies and undermining clinician trust.
 
-**DermaFuzzy-XAI** resolves this critical safety barrier by coupling classical dermatological **ABCD criteria** (Asymmetry, Border irregularity, Color variegation, and Deep verified confidence) with a **Concave Square-Root Saliency Trust Gate** ($g(\alpha) = \min(1.0, \sqrt{\alpha / 0.25})$, $D_{verified} = \text{clip}(p_{cnn} \cdot g(\alpha), 0, 1)$) inside an auditable, data-calibrated **Mamdani Fuzzy Inference System (FIS)**. If a deep network's high confidence is driven by a peripheral ruler marking, the spatial overlap $\alpha$ approaches zero, suppressing $D_{verified}$ and activating the clinical **Saliency Veto Rule ($R_5$)**, safely classifying the lesion as benign.
+**DermaFuzzy-XAI** resolves this critical safety barrier by coupling an **ABCD-inspired dermatological descriptor set** (Asymmetry $A$, perilesional fuzzy Border irregularity $B_{fuzzy}$, CIELAB Color variegation $C$, and Attention-Verified Deep Confidence $D_{verified}$ substituting for physical millimeter Diameter, which is absent in HAM10000) with a **Concave Square-Root Saliency Trust Gate** ($g(\alpha) = \min(1.0, \sqrt{\alpha / 0.25})$, $D_{verified} = \text{clip}(p_{cnn} \cdot g(\alpha), 0, 1)$) inside an auditable, data-calibrated **Mamdani Fuzzy Inference System (FIS)**. If a deep network's high confidence is driven by a peripheral ruler marking, the spatial overlap $\alpha$ approaches zero, suppressing $D_{verified}$ and activating the clinical **Saliency Veto Rule ($R_5$)**, attenuating the malignancy risk score toward the benign range.
 
 **Scientific Framing:** DermaFuzzy-XAI explicitly quantifies both what an interpretability layer **costs** a dermoscopic classifier (`-0.0187` ROC-AUC on 5-fold cross-validation; `0.8908` $\rightarrow$ `0.8617` on the `N = 446` clean split) and what it **buys** (5 composite clinical IF-THEN rules $R_1$–$R_5$, selectable high-sensitivity clinical triage at `R >= 35%`, and `0.0%` benign specificity drop under synthetic peripheral ruler and surgical-ink perturbations).
 
@@ -135,9 +137,10 @@ Evaluated across all 5 outer splits of `StratifiedGroupKFold(n_splits=5, shuffle
   - `DermaFuzzy-XAI` vs. `Gate-Only` (ROC-AUC): $\Delta = -0.0023 \pm 0.0058$, $t(4) = -0.88$, **`p = 0.43`** (n.s.)
 - **Gate Activity, Calibration & Decision Curve Net Benefit (DCA)**:
   - **Saliency Gate $\alpha$ (`N = 3,339`)**: mean `0.341`, median `0.313`, IQR `[0.152, 0.512]`; **`40.0%` (`1,337/3,339`)** actively attenuated ($\alpha < 0.25$) and **`60.0%` (`2,002/3,339`)** unattenuated ($g = 1.0$).
-  - **Probability Calibration (`N = 3,339`)**: Raw CNN `ECE = 0.0619, Brier = 0.1212`; `DermaFuzzy-XAI` (`R / 100`, a non-probabilistic centroid score) `ECE = 0.1545, Brier = 0.1508`.
+  - **Score Calibration Diagnostics (`N = 3,339`)**: Raw CNN `ECE = 0.0619, Brier = 0.1212`; `DermaFuzzy-XAI` (`R / 100`, a non-probabilistic centroid score) `ECE = 0.1545, Brier = 0.1508` (post-hoc Platt or isotonic recalibration is recommended before interpreting R / 100 as a calibrated posterior probability).
   - **Decision Curve Net Benefit**: At threshold $p_t = 0.35$, `DermaFuzzy-XAI` achieves **`+0.1809`** vs. Treat-All `-0.0256` (Raw CNN `+0.2038`); at $p_t = 0.50$, `DermaFuzzy-XAI` achieves **`+0.1533`** vs. Treat-All `-0.3333` (Raw CNN `+0.1554`).
 - **Clinical Triage Operating Mode (`R >= 35%`)**: Lowering the triage cutoff achieves **94.3% ± 3.0%** melanoma sensitivity at **62.7% ± 5.1%** benign specificity on `full_unseen` (`78.3%` Acc / `94.3%` Sens / `62.3%` Spec on the balanced 1:1 subsampling `N = 2,226`).
+- **One-Command Manuscript Metric Verification**: Run `python scripts/reproduce_bspc_tables.py` to reproduce all 5-fold Mean ± SD metrics, 4-way ablations, fold-level paired t-tests, Gate $\alpha$ telemetry, ECE/Brier diagnostics, and DCA Net Benefit directly from `artifacts/cv_5fold/cv_oof_predictions.csv`.
 
 ---
 
@@ -152,7 +155,7 @@ Dataset accounting for Fold 0: `2,147` train + `519` val + `673` raw test (`223`
 | **Tier 3: Proposed DermaFuzzy-XAI** | **77.6%** | **72.6%** | **82.5%** | **80.6%** | **76.4%** | **0.8617** |
 
 ### Clinical Takeaways & Diagnostic Telemetry ($N = 446$)
-- **+23.8% Specificity Gain** over Crisp ABCD Fixed Thresholds (`82.5%` vs `58.7%`, `[17.9%, 30.0%]`, McNemar `p = 0.0160`) while retaining **96.7%** of raw black-box CNN AUC-ROC (`0.8617` vs `0.8908`) with full clinical rule explainability.
+- **+23.8% Specificity Gain** over Crisp ABCD Fixed Thresholds (`82.5%` vs `58.7%`, 95% bootstrap CI `[17.9%, 30.0%]`; overall paired classification McNemar `p = 0.0160`) while retaining **96.7%** of raw black-box CNN AUC-ROC (`0.8617` vs `0.8908`) with full clinical rule explainability.
 - **Segmentation & Saliency Telemetry**: **99.8%** valid Otsu retention (`0.2%` elliptical fallback rate), mean Grad-CAM attention overlap $\alpha = 0.413$, and **0.4%** zero-heatmap rate.
 - **Standalone Feature AUC-ROC**: `P_CNN = 0.8908`, `D_verified = 0.8609`, `A = 0.6705`, `B_fuzzy = 0.6571`, `B_geo = 0.6261`, `C = 0.5884`, `B_grad = 0.5037`.
 
@@ -313,7 +316,7 @@ python services/colab_trainer/plot_q1_figures.py \
 | `--data-dir` | `str` | `"data/HAM10000_images"` | Filesystem directory containing HAM10000 raw dermatoscopic `.jpg` images. |
 | `--metadata-csv` | `str` | `"data/HAM10000_metadata.csv"` | Filesystem path to HAM10000 ground truth metadata CSV. |
 | `--output-dir` | `str` | `"artifacts"` | Filesystem path where calibration JSON, ablation reports, and sample figures are exported. |
-| `--epochs` | `int` | `10` | Number of training epochs for MobileNetV2 transfer learning. |
+| `--epochs` | `int` | `10` | Fine-tuning epoch budget for MobileNetV2 (runs after a fixed 5-epoch warmup; effective fine-tuning ceiling is max(epochs, 20) with EarlyStopping). |
 | `--batch-size` | `int` | `32` | Training mini-batch size. |
 
 ---

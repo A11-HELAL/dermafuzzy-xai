@@ -4,7 +4,7 @@ Provides spatial attention verification to ground deep neural network prediction
 - Clamps raw activation maps with ReLU (np.maximum(H, 0.0)).
 - Bilinear upsampling of arbitrary 2D heatmaps (e.g. 7x7 MobileNetV2 -> 224x224).
 - Calculates on-lesion attention overlap proportion alpha in [0.0, 1.0].
-- Computes verified deep confidence D_verified = np.clip(p_cnn * alpha, 0.0, 1.0).
+- Computes verified deep confidence D_verified = np.clip(p_cnn * min(1.0, sqrt(alpha / 0.25)), 0.0, 1.0).
 
 Governed by Constitution Principles I, II, and IV. Zero top-level heavy ML framework imports.
 """
@@ -101,7 +101,7 @@ def compute_verified_confidence(
     p_cnn: Any,
     alpha: Any,
 ) -> float:
-    """Compute attention-verified deep confidence D_verified = np.clip(p_cnn * alpha, 0.0, 1.0).
+    """Compute attention-verified deep confidence D_verified = np.clip(p_cnn * min(1.0, sqrt(alpha / 0.25)), 0.0, 1.0).
 
     Parameters
     ----------
