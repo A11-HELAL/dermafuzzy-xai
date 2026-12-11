@@ -16,3 +16,4 @@ LIVE_STATE_SNAPSHOT.md
 *.keras
 *.h5
 *.weights.h5
+.specify/
