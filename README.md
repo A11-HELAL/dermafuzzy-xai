@@ -140,7 +140,7 @@ Evaluated across all 5 outer splits of `StratifiedGroupKFold(n_splits=5, shuffle
   - **Score Calibration Diagnostics (`N = 3,339`)**: Raw CNN `ECE = 0.0619, Brier = 0.1212`; `DermaFuzzy-XAI` (`R / 100`, a non-probabilistic centroid score) `ECE = 0.1545, Brier = 0.1508` (post-hoc Platt or isotonic recalibration is recommended before interpreting R / 100 as a calibrated posterior probability).
   - **Decision Curve Net Benefit**: At threshold $p_t = 0.35$, `DermaFuzzy-XAI` achieves **`+0.1809`** vs. Treat-All `-0.0256` (Raw CNN `+0.2038`); at $p_t = 0.50$, `DermaFuzzy-XAI` achieves **`+0.1533`** vs. Treat-All `-0.3333` (Raw CNN `+0.1554`).
 - **Clinical Triage Operating Mode (`R >= 35%`)**: Lowering the triage cutoff achieves **94.3% ± 3.0%** melanoma sensitivity at **62.7% ± 5.1%** benign specificity on `full_unseen` (`78.3%` Acc / `94.3%` Sens / `62.3%` Spec on the balanced 1:1 subsampling `N = 2,226`).
-- **One-Command Manuscript Metric Verification**: Run `python scripts/reproduce_bspc_tables.py` to reproduce all 5-fold Mean ± SD metrics, 4-way ablations, fold-level paired t-tests, Gate $\alpha$ telemetry, ECE/Brier diagnostics, and DCA Net Benefit directly from `artifacts/cv_5fold/cv_oof_predictions.csv`.
+- **One-Command Manuscript Metric Verification**: Run `python scripts/reproduce_paper_tables.py` to reproduce all 5-fold Mean ± SD metrics, 4-way ablations, fold-level paired t-tests, Gate $\alpha$ telemetry, ECE/Brier diagnostics, and DCA Net Benefit directly from `artifacts/cv_5fold/cv_oof_predictions.csv`.
 
 ---
 

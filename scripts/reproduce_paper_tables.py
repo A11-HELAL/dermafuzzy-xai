@@ -1,4 +1,4 @@
-"""Read-only BSPC Manuscript Metric Reproduction & Verification Script.
+"""Read-only Manuscript Metric Reproduction & Verification Script.
 
 Reads `artifacts/cv_5fold/cv_oof_predictions.csv` without modifying any file on
 disk and reproduces all manuscript verification tables:
@@ -355,7 +355,7 @@ def _print_telemetry_calibration_and_dca(rows: Sequence[Mapping[str, Any]]) -> N
 
 
 def main() -> None:
-    """Execute read-only reproduction of all BSPC manuscript verification tables."""
+    """Execute read-only reproduction of all manuscript verification tables."""
     config = load_config()
     rows = _load_cv_oof_rows(DEFAULT_OOF_CSV)
     folds = sorted({int(r["fold"]) for r in rows})
