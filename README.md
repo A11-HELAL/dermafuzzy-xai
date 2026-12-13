@@ -124,7 +124,7 @@ Evaluated across all 5 outer splits of `StratifiedGroupKFold(n_splits=5, shuffle
 | **Tier 1: MobileNetV2 CNN (`p >= 0.50`)** | 82.2 ± 1.5% | 81.2 ± 7.5% | 82.5 ± 4.6% | 70.3 ± 3.1% | 75.1 ± 2.8% | 0.9125 ± 0.0078 | 0.8487 ± 0.0187 |
 | **Tier 2: Crisp ABCD Baseline (`p >= 0.50`)** | 69.1 ± 1.0% | 88.0 ± 4.0% | 59.7 ± 3.2% | 52.2 ± 1.9% | 65.5 ± 1.2% | 0.8100 ± 0.0163 | 0.6203 ± 0.0184 |
 | **Ablation: Gate-Only (`D_verified >= 0.50`)** | 81.8 ± 2.2% | 73.1 ± 6.7% | 86.0 ± 4.0% | 72.6 ± 4.0% | 72.7 ± 3.8% | 0.8960 ± 0.0143 | 0.8287 ± 0.0269 |
-| **Ablation: Fuzzy-Only (5-rule FIS, no gate)** | 81.7 ± 1.8% | 79.8 ± 7.9% | 82.5 ± 5.5% | 70.0 ± 3.6% | 74.3 ± 2.3% | 0.8991 ± 0.0116 | 0.8158 ± 0.0233 |
+| **Ablation: Fuzzy-Only (5-rule FIS, no gate)** | 81.8 ± 1.7% | 80.2 ± 7.9% | 82.5 ± 5.5% | 70.1 ± 3.6% | 74.5 ± 2.3% | 0.8992 ± 0.0113 | 0.8157 ± 0.0234 |
 | **Tier 3: DermaFuzzy-XAI (`R >= 50%`)** | **82.0 ± 1.6%** | **78.3 ± 4.6%** | **83.9 ± 3.2%** | **71.0 ± 2.8%** | **74.3 ± 1.8%** | **0.8937 ± 0.0123** | **0.8106 ± 0.0247** |
 | **Tier 3: DermaFuzzy Triage (`R >= 35%`)** | **73.3 ± 2.4%** | **94.3 ± 3.0%** | **62.7 ± 5.1%** | **55.9 ± 2.6%** | **70.2 ± 2.0%** | **0.8937 ± 0.0123** | **0.8106 ± 0.0247** |
 
@@ -132,7 +132,7 @@ Evaluated across all 5 outer splits of `StratifiedGroupKFold(n_splits=5, shuffle
 - **Fold-Mean vs. Pooled OOF AUC Reconciliation**: `DermaFuzzy-XAI` achieves Fold-Mean ROC-AUC `0.8937 ± 0.0123` (`97.9%` of MobileNetV2's `0.9125 ± 0.0078`) vs. Pooled OOF ROC-AUC `0.8931` (MobileNetV2 Pooled OOF `0.9085`; Crisp ABCD Pooled OOF `0.8089`).
 - **Fold-Level Paired t-Tests (`df = 4`)**:
   - `DermaFuzzy-XAI` vs. `Crisp ABCD Baseline` (ROC-AUC): $\Delta = +0.0838 \pm 0.0153$, $t(4) = +12.23$, **`p = 0.00026`**
-  - `DermaFuzzy-XAI` vs. `Crisp ABCD Baseline` (Specificity): $\Delta = +24.2\% \pm 1.6\%$, $t(4) = +32.88$, **`p = 0.00001`**
+  - `DermaFuzzy-XAI` vs. `Crisp ABCD Baseline` (Specificity): $\Delta = +24.2\% \pm 1.6\%$, $t(4) = +32.88$, **`p < 0.0001`**
   - `DermaFuzzy-XAI` vs. `Raw MobileNetV2 CNN` (ROC-AUC): $\Delta = -0.0187 \pm 0.0063$, $t(4) = -6.61$, **`p = 0.0027`**
   - `DermaFuzzy-XAI` vs. `Gate-Only` (ROC-AUC): $\Delta = -0.0023 \pm 0.0058$, $t(4) = -0.88$, **`p = 0.43`** (n.s.)
 - **Gate Activity, Calibration & Decision Curve Net Benefit (DCA)**:
